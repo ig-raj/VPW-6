@@ -6,7 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.7-blue?style=flat&logo=typescript)](https://www.typescriptlang.org/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38B2AC?style=flat&logo=tailwind-css)](https://tailwindcss.com/)
 [![Gemini 3.5 Flash Lite](https://img.shields.io/badge/Model-Gemini_3.5_Flash_Lite-4285F4?style=flat&logo=google)](https://ai.google.dev/)
-[![Tests](https://img.shields.io/badge/Tests-13%20Passing-emerald)](https://nodejs.org/api/test.html)
+[![Tests](https://img.shields.io/badge/Tests-16%20Passing-emerald)](https://nodejs.org/api/test.html)
 [![Lint](https://img.shields.io/badge/ESLint-0%20Warnings-emerald)](https://eslint.org/)
 [![WCAG](https://img.shields.io/badge/WCAG-AAA%20Contrast-emerald)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 
@@ -102,7 +102,7 @@ For rapid evaluator testing without typing friction:
 
 ## 🧪 Testing & Verification
 
-Run the automated test suite (13 unit tests covering calculations, schemas, trajectories, translations, and personas):
+Run the automated test suite (16 unit tests covering calculations, schemas, API validation, trajectories, translations, and personas):
 ```bash
 npm test
 ```

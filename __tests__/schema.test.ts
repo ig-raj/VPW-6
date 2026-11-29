@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { userProfileSchema, generateRequestSchema, recommendationSchema } from "../lib/schema";
+import { userProfileSchema, generateRequestSchema } from "../lib/schema";
 
 test("userProfileSchema validates a valid family profile", () => {
   const valid = {
