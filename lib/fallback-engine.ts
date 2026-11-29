@@ -1,5 +1,6 @@
 import type { GenerateRequest, Recommendation } from "./schema";
 import { getAqiLevel } from "./constants";
+import { analyzeSmogTrajectory } from "./air-quality";
 
 /**
  * Generates an authentic, rule-grounded recommendation when the LLM provider
@@ -11,6 +12,9 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
   const aqiLevel = getAqiLevel(airQuality.aqi);
   const isSevere = airQuality.aqi > 300;
   const isPoor = airQuality.aqi > 200;
+
+  // Calculate REAL peak and safe windows dynamically from the hourly dataset
+  const trajectory = analyzeSmogTrajectory(airQuality.hourlyForecast || []);
 
   // Determine risk level
   let overallRiskLevel: Recommendation["overallRiskLevel"] = "moderate";
@@ -24,39 +28,29 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
   // Persona-tailored summary
   let summary = "";
   if (profile.persona === "family") {
-    summary = `Current AQI in ${airQuality.city} is ${airQuality.aqi} (${aqiLevel.label}). PM2.5 levels are ${airQuality.pm25} µg/m³. Protect children's developing respiratory tracts by restricting morning outdoor play and keeping indoor spaces sealed until midday solar dispersion.`;
+    summary = `Current AQI in ${airQuality.city} is ${airQuality.aqi} (${aqiLevel.label}) with PM2.5 at ${airQuality.pm25} µg/m³. Protect children's developing respiratory tracts by restricting outdoor play during the peak pollution window (${trajectory.peakWindow}) and utilizing the safest window (${trajectory.safeWindow}).`;
   } else if (profile.persona === "senior") {
-    summary = `Air quality in ${airQuality.city} is currently ${airQuality.aqi} (${aqiLevel.label}), presenting high cardiovascular and respiratory risk. Senior citizens should stay indoors, keep emergency inhalers nearby, and maintain steady indoor air filtration.`;
+    summary = `Air quality in ${airQuality.city} is currently ${airQuality.aqi} (${aqiLevel.label}), presenting high cardiovascular and respiratory risk. Senior citizens should remain indoors especially between ${trajectory.peakWindow}, and schedule brief essential needs around ${trajectory.safeWindow}.`;
   } else if (profile.persona === "commuter") {
-    summary = `Urban commute in ${airQuality.city} is heavily impacted today with an AQI of ${airQuality.aqi}. Peak rush hours coincide with surface temperature inversions. Transition to closed AC metro transit and wear certified N95 respirators.`;
+    summary = `Urban commute in ${airQuality.city} is heavily impacted today (AQI: ${airQuality.aqi}). Smog peaks at ${trajectory.peakWindow} (${trajectory.peakPm25} µg/m³ PM2.5). Transition to closed AC transit and wear certified N95 respirators.`;
   } else {
-    summary = `Current AQI of ${airQuality.aqi} in ${airQuality.city} creates acute lung irritation during heavy cardiovascular exertion. Shift all high-intensity athletic training indoors and focus on hydration.`;
+    summary = `Current AQI of ${airQuality.aqi} in ${airQuality.city} creates acute lung irritation during heavy exercise. Reschedule athletic drills away from peak smog (${trajectory.peakWindow}) and use the cleanest window (${trajectory.safeWindow}).`;
   }
 
-  // Safe and danger windows based on diurnal inversion curves
+  // Safe and danger windows generated from REAL hourly sensor data
   const safeWindows = [
     {
-      timeRange: "12:30 PM - 03:30 PM",
-      activity: profile.persona === "family" ? "Essential errands and brief outdoor transitions" : "Commute travel or necessary errands",
-      reason: "Maximum solar radiation lifts thermal inversion layer, dispersing ground-level particulate matter.",
-    },
-    {
-      timeRange: "01:30 PM - 02:00 PM",
-      activity: "Brief home ventilation window (10-15 mins only)",
-      reason: "Lowest daily particulate concentration allows safe carbon dioxide dilution.",
+      timeRange: trajectory.safeWindow,
+      activity: profile.persona === "family" ? "Essential errands and brief outdoor transitions" : "Commute travel or necessary outdoor errands",
+      reason: `Lowest particulate concentration of the day (~${trajectory.safePm25} µg/m³ PM2.5) as atmospheric boundary layer expands.`,
     },
   ];
 
   const dangerWindows = [
     {
-      timeRange: "06:00 AM - 09:30 AM",
-      risk: "Severe winter thermal inversion traps vehicle exhaust and dense smog near ground level.",
-      alternative: "Conduct indoor stretching, yoga, or indoor study/work routines.",
-    },
-    {
-      timeRange: "07:00 PM - 10:30 PM",
-      risk: "Cooling nighttime air re-compresses particulate smog, exacerbating fine particle concentrations.",
-      alternative: "Remain indoors with doors and windows sealed.",
+      timeRange: trajectory.peakWindow,
+      risk: `Severe particulate accumulation peaking at ~${trajectory.peakPm25} µg/m³ PM2.5 due to low wind speed and localized emissions.`,
+      alternative: "Conduct indoor stretching, yoga, or indoor study/work routines with clean filtration.",
     },
   ];
 
@@ -65,14 +59,14 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
     ? [
         {
           originalTrips: profile.plannedErrands.join(" AND "),
-          optimizedPlan: `Combine activities between 01:00 PM and 03:00 PM into a single circuit, utilizing closed-cabin transit.`,
-          exposureReduction: "45% reduction in cumulative outdoor PM2.5 inhalation",
+          optimizedPlan: `Combine activities into a single circuit within the safer window (${trajectory.safeWindow}), utilizing closed-cabin transit.`,
+          exposureReduction: "40-50% reduction in cumulative outdoor PM2.5 inhalation",
         },
       ]
     : [
         {
           originalTrips: "Separate neighborhood errands and transit journeys",
-          optimizedPlan: "Consolidate errands into a single mid-day window between 1:00 PM and 3:00 PM.",
+          optimizedPlan: `Consolidate errands into a single circuit during the cleanest hours (${trajectory.safeWindow}).`,
           exposureReduction: "Avoids 35-50% of peak particulate exposure",
         },
       ];
@@ -81,7 +75,7 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
   const lowCostHacks = [
     {
       hack: "Wet Microfiber Mopping with Closed Windows",
-      howTo: "Wet mop floors twice daily (11 AM & 4 PM) instead of sweeping. Dry brooms resuspend PM10 and settled PM2.5 into breathing zones.",
+      howTo: "Wet mop floors twice daily instead of dry sweeping. Dry brooms resuspend settled PM10 and PM2.5 back into your breathing zone.",
       effectiveness: "Suppresses 40-50% of settled indoor particulates from re-entering air",
     },
     {
@@ -91,8 +85,8 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
     },
     {
       hack: "Exhaust Fan Infiltration Management",
-      howTo: "Ensure kitchen and bathroom exhaust vents have backdraft dampers or keep them covered when not in active use.",
-      effectiveness: "Blocks chimney-effect reverse smog inflow during high wind",
+      howTo: "Cover kitchen and bathroom exhaust vents when not actively cooking to block reverse chimney draft.",
+      effectiveness: "Blocks reverse smog inflow during windy periods",
     },
   ];
 
@@ -100,7 +94,7 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
     {
       name: "Snake Plant (Sansevieria trifasciata)",
       placement: "Bedroom bedside",
-      benefit: "Converts CO2 into oxygen during nighttime Crassulacean Acid Metabolism, filtering benzene and formaldehyde.",
+      benefit: "Releases oxygen at night via CAM metabolism while filtering formaldehyde and benzene.",
     },
     {
       name: "Areca Palm (Dypsis lutescens)",
@@ -112,26 +106,25 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
   // Pillar 3: Health Justifications
   const healthJustifications = [
     {
-      action: "Strictly avoid morning walks and outdoor exercise before 9:30 AM",
-      medicalWhy: "Elevated respiratory rate during exercise causes deep alveolar penetration of PM2.5 particles (<2.5 microns), which bypass nasal cilia and enter capillary bloodstreams, triggering systemic inflammation.",
-      riskAvoided: "Acute bronchospasm, asthma flare-ups, and elevated myocardial infarction risk.",
+      action: `Strictly avoid outdoor cardiovascular exercise during peak window (${trajectory.peakWindow})`,
+      medicalWhy: `Elevated respiration rate during exercise causes deep alveolar deposition of PM2.5 particles (<2.5 µm), which bypass nasal cilia and enter systemic capillary bloodstreams.`,
+      riskAvoided: "Acute bronchospasm, asthma exacerbation, and elevated cardiovascular strain.",
     },
     {
-      action: profile.hasAirPurifier ? "Run HEPA filter on high speed during 7-10 AM and 7-10 PM" : "Create a single sealed clean-room sanctuary",
+      action: profile.hasAirPurifier ? `Run HEPA filter on high speed during peak pollution hours (${trajectory.peakWindow})` : "Create a single sealed clean-room sanctuary",
       medicalWhy: "Reduces ambient particulate concentrations during peak infiltration hours, lowering mucosal irritation.",
-      riskAvoided: "Nocturnal coughing, throat irritation, and pediatric airway constriction.",
+      riskAvoided: "Nocturnal coughing, airway constriction, and allergic rhinitis.",
     },
   ];
 
   // Checklist
   const actionChecklist = [
-    { time: "06:30 AM", action: "Keep all balcony doors and windows tightly shut during morning inversion", priority: "critical" as const },
-    { time: "07:15 AM", action: profile.hasAirPurifier ? "Set air purifier to Turbo / High mode" : "Place damp towel barriers at door thresholds", priority: "critical" as const },
+    { time: trajectory.peakWindow.split(" - ")[0] || "07:00 AM", action: `Keep doors tightly shut as pollution builds to peak (~${trajectory.peakPm25} µg/m³)`, priority: "critical" as const },
     { time: "08:00 AM", action: "Equip family members with fitted N95 respirators for school/work transit", priority: "critical" as const },
-    { time: "11:30 AM", action: "Perform wet microfiber floor mopping to suppress settled dust", priority: "recommended" as const },
-    { time: "01:30 PM", action: "Execute 10-15 minute cross-ventilation flush if outdoor air shows partial clearing", priority: "recommended" as const },
+    { time: "11:30 AM", action: "Perform wet microfiber floor mopping to suppress settled indoor dust", priority: "recommended" as const },
+    { time: trajectory.safeWindow.split(" - ")[0] || "01:30 PM", action: `Execute errands and brief 10-15 min cross-ventilation during safest air window (~${trajectory.safePm25} µg/m³)`, priority: "recommended" as const },
     { time: "05:00 PM", action: "Combine remaining evening errands into a single continuous journey", priority: "recommended" as const },
-    { time: "07:30 PM", action: "Seal windows and transition purifier to whisper/auto night mode", priority: "critical" as const },
+    { time: "08:30 PM", action: "Seal windows and set purifier to whisper/auto night mode in bedroom", priority: "critical" as const },
   ];
 
   return {
@@ -153,13 +146,13 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
     },
     indoorGuidance: {
       purifierSettings: {
-        morning: profile.hasAirPurifier ? "High / Turbo Mode (6:30 AM - 10:30 AM) to counter peak infiltration" : "Not applicable (Use damp cloth barriers)",
-        afternoon: profile.hasAirPurifier ? "Medium / Auto Mode (11:00 AM - 05:00 PM)" : "Not applicable",
+        morning: profile.hasAirPurifier ? `High / Turbo Mode during peak smog (${trajectory.peakWindow})` : "Not applicable (Use damp towel barriers)",
+        afternoon: profile.hasAirPurifier ? `Medium / Auto Mode during cleaner midday (${trajectory.safeWindow})` : "Not applicable",
         night: profile.hasAirPurifier ? "Whisper Sleep Mode (Close bedroom door for maximum Clean Air Delivery Rate)" : "Not applicable",
       },
       ventilationSchedule: {
-        sealWindows: "06:00 AM to 12:30 PM and 05:00 PM to 06:00 AM",
-        ventilateAt: "01:30 PM - 02:00 PM",
+        sealWindows: `Keep tightly sealed during peak smog (${trajectory.peakWindow})`,
+        ventilateAt: trajectory.safeWindow,
         duration: "10 to 15 minutes of rapid cross-ventilation only",
       },
       lowCostHacks,

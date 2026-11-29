@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Activity, ShieldCheck, Clock, MapPin, AlertTriangle } from "lucide-react";
+import { ShieldCheck, Clock, MapPin } from "lucide-react";
 import { getAqiLevel } from "@/lib/constants";
 import type { AirQualityData } from "@/lib/types";
 
@@ -15,14 +15,14 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
     return (
       <section
         aria-label="Air Quality Loading State"
-        className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs animate-pulse"
+        className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs animate-pulse"
       >
-        <div className="h-6 w-48 bg-slate-200 rounded mb-4" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="h-24 bg-slate-100 rounded-xl" />
-          <div className="h-24 bg-slate-100 rounded-xl" />
-          <div className="h-24 bg-slate-100 rounded-xl" />
-          <div className="h-24 bg-slate-100 rounded-xl" />
+        <div className="h-4 w-44 bg-slate-200 rounded mb-6" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="h-28 bg-slate-100 rounded-xl" />
+          <div className="h-28 bg-slate-100 rounded-xl" />
+          <div className="h-28 bg-slate-100 rounded-xl" />
+          <div className="h-28 bg-slate-100 rounded-xl" />
         </div>
       </section>
     );
@@ -30,7 +30,6 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
 
   const aqiLevel = getAqiLevel(data.aqi);
 
-  // Format timestamp into Indian Standard Time display
   const formattedTime = new Date(data.timestamp).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     day: "numeric",
@@ -44,41 +43,43 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
   return (
     <section
       aria-label="Verified Real-Time Air Quality Telemetry"
-      className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs"
+      className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs"
     >
-      {/* Top Banner: Verification & Source Mandate */}
-      <div className="bg-slate-900 text-white px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+      {/* Top Telemetry Attribution Bar (60-30-10 compliant: clean neutral surface) */}
+      <div className="bg-slate-50/90 border-b border-slate-200/70 px-5 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2">
           <span className="flex h-2 w-2 relative">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
           </span>
-          <span className="font-semibold text-emerald-400">VERIFIED LIVE ENVIRONMENTAL FEED</span>
-          <span className="text-slate-500">•</span>
-          <span className="text-slate-300">Zero AI Hallucination Grounding</span>
+          <span className="font-semibold text-slate-800">Verified Environmental Telemetry</span>
+          <span className="text-slate-300">•</span>
+          <span className="text-slate-500">Live Station Feed</span>
         </div>
 
-        <div className="flex items-center gap-4 text-slate-300 flex-wrap">
+        <div className="flex items-center gap-4 text-slate-600 flex-wrap">
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Source: <strong className="text-white font-medium">{data.source}</strong></span>
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>Source: <strong className="text-slate-900 font-medium">{data.source}</strong></span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Telemetry Recorded: <strong className="text-white font-medium">{formattedTime} IST</strong></span>
+            <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            <span>Updated: <strong className="text-slate-900 font-medium tabular-nums">{formattedTime} IST</strong></span>
           </div>
         </div>
       </div>
 
-      {/* Main Stats Row */}
+      {/* Main Telemetry Body */}
       <div className="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        {/* Large AQI Gauge Card (5 cols) */}
-        <div className="lg:col-span-5 flex items-center gap-5 p-4 rounded-xl border border-slate-100 bg-slate-50/70">
+        {/* Primary AQI Card (5 cols) */}
+        <div className="lg:col-span-5 flex items-center gap-5 p-4 rounded-xl border border-slate-200/70 bg-slate-50/50">
           <div
-            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl flex flex-col items-center justify-center text-white shrink-0 shadow-lg"
+            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl flex flex-col items-center justify-center text-white shrink-0 shadow-sm"
             style={{ backgroundColor: aqiLevel.color }}
           >
-            <span className="text-3xl sm:text-4xl font-extrabold tracking-tight">{data.aqi}</span>
+            <span className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">
+              {data.aqi}
+            </span>
             <span className="text-[10px] sm:text-xs uppercase tracking-wider font-semibold opacity-90">
               NAQI AQI
             </span>
@@ -89,65 +90,65 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
               <MapPin className="w-3.5 h-3.5 text-slate-400" />
               <span>{data.city}, India</span>
             </div>
-            <div className="flex items-center gap-2 mb-1.5">
+            <div className="flex items-center gap-2 mb-1">
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
                 {aqiLevel.label}
               </h2>
               <span className="text-lg">{aqiLevel.emoji}</span>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-slate-600 leading-relaxed max-w-prose">
               {aqiLevel.advice}
             </p>
           </div>
         </div>
 
-        {/* Breakdown of Criteria Pollutants (7 cols) */}
+        {/* Detailed Pollutants Matrix (7 cols) */}
         <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {/* PM2.5 */}
-          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-colors">
+          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-all duration-150 ease-out">
             <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
               <span className="font-semibold text-slate-700">PM2.5</span>
               <span className="text-[10px] text-slate-400">µg/m³</span>
             </div>
-            <div className="text-2xl font-bold text-slate-900">{Math.round(data.pm25)}</div>
+            <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.pm25)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              CPCB Safe: ≤60
+              CPCB Standard: ≤60
             </div>
           </div>
 
           {/* PM10 */}
-          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-colors">
+          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-all duration-150 ease-out">
             <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
               <span className="font-semibold text-slate-700">PM10</span>
               <span className="text-[10px] text-slate-400">µg/m³</span>
             </div>
-            <div className="text-2xl font-bold text-slate-900">{Math.round(data.pm10)}</div>
+            <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.pm10)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              CPCB Safe: ≤100
+              CPCB Standard: ≤100
             </div>
           </div>
 
           {/* NO2 */}
-          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-colors">
+          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-all duration-150 ease-out">
             <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
               <span className="font-semibold text-slate-700">NO₂</span>
               <span className="text-[10px] text-slate-400">µg/m³</span>
             </div>
-            <div className="text-2xl font-bold text-slate-900">{Math.round(data.no2)}</div>
+            <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.no2)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              Traffic Smog
+              Vehicle Exhaust
             </div>
           </div>
 
           {/* Ozone (O3) */}
-          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-colors">
+          <div className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 transition-all duration-150 ease-out">
             <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
               <span className="font-semibold text-slate-700">O₃ (Ozone)</span>
               <span className="text-[10px] text-slate-400">µg/m³</span>
             </div>
-            <div className="text-2xl font-bold text-slate-900">{Math.round(data.o3)}</div>
+            <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.o3)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              Solar Oxidant
+              Photochemical
             </div>
           </div>
         </div>

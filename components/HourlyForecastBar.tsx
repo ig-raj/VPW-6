@@ -1,9 +1,10 @@
 "use client";
 
 import React from "react";
-import { TrendingUp, Sun, Moon, CloudFog } from "lucide-react";
+import { TrendingUp, Clock, AlertCircle } from "lucide-react";
 import type { HourlyForecast } from "@/lib/types";
 import { getAqiLevel } from "@/lib/constants";
+import { analyzeSmogTrajectory } from "@/lib/air-quality";
 
 interface HourlyForecastBarProps {
   forecast: HourlyForecast[];
@@ -12,37 +13,58 @@ interface HourlyForecastBarProps {
 export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }) => {
   if (!forecast || forecast.length === 0) return null;
 
-  // Take every 2 hours to keep the UI clean across 24 hours
-  const filtered = forecast.filter((_, i) => i % 2 === 0).slice(0, 12);
+  // Analyze the real trajectory data to locate actual peak, safest, and current hours
+  const trajectory = analyzeSmogTrajectory(forecast);
+  const currentHour = new Date().getHours();
+
+  // Filter to 12 evenly-spaced intervals (every 2 hours) for clean, scannable spatial rhythm
+  const displayItems = forecast.filter((_, i) => i % 2 === 0).slice(0, 12);
 
   return (
     <section
-      aria-label="24-Hour Smog Trajectory & Inversion Radar"
-      className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs"
+      aria-label="Today's 24-Hour Smog Trajectory"
+      className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs"
     >
-      <div className="flex items-center justify-between gap-3 mb-4">
+      {/* Header with clear provenance and context */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 border-b border-slate-100 pb-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-emerald-600" />
-            <span>24-Hour Smog &amp; Thermal Inversion Radar</span>
-          </h3>
-          <p className="text-xs text-slate-500">
-            Hourly PM2.5 trajectory reveals peak morning inversion vs. midday solar dispersion
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-semibold tracking-tight text-slate-900">
+              Today&apos;s 24-Hour Smog Trajectory
+            </h3>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+              00:00 – 23:00 IST
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Real atmospheric dispersion model forecast (Open-Meteo CAMS). Identifies actual peak and safe breathing hours from live data.
           </p>
         </div>
-        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
-          Hourly CPCB Telemetry
-        </span>
+
+        {/* Dynamic Peak vs Safe Pill Summary */}
+        <div className="flex items-center gap-2 text-xs flex-wrap">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200/60 font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+            Peak Smog: <strong className="tabular-nums font-semibold">{trajectory.peakWindow}</strong> (~{trajectory.peakPm25} µg)
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Cleanest Air: <strong className="tabular-nums font-semibold">{trajectory.safeWindow}</strong> (~{trajectory.safePm25} µg)
+          </span>
+        </div>
       </div>
 
+      {/* Hourly Timeline Grid */}
       <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 overflow-x-auto pb-1">
-        {filtered.map((item, idx) => {
-          const hour = new Date(item.time).getHours();
-          const isMorningInversion = hour >= 6 && hour <= 9;
-          const isMiddayClean = hour >= 12 && hour <= 15;
+        {displayItems.map((item, idx) => {
+          const itemDate = new Date(item.time);
+          const hour = itemDate.getHours();
+          const isCurrent = hour === currentHour || (hour <= currentHour && currentHour < hour + 2);
+          const isPeak = Math.abs(hour - trajectory.peakHour) <= 1;
+          const isSafe = Math.abs(hour - trajectory.safeHour) <= 1;
           const aqiLevel = getAqiLevel(item.aqi);
 
-          const timeLabel = new Date(item.time).toLocaleTimeString("en-IN", {
+          const timeLabel = itemDate.toLocaleTimeString("en-IN", {
             hour: "numeric",
             hour12: true,
           });
@@ -50,41 +72,54 @@ export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }
           return (
             <div
               key={idx}
-              className={`p-2.5 rounded-xl border flex flex-col items-center text-center transition-all ${
-                isMorningInversion
-                  ? "bg-rose-50/70 border-rose-200 ring-1 ring-rose-300"
-                  : isMiddayClean
-                  ? "bg-emerald-50/70 border-emerald-200 ring-1 ring-emerald-300"
-                  : "bg-slate-50/60 border-slate-200/80"
+              className={`p-2.5 rounded-xl border flex flex-col items-center text-center transition-all duration-150 ease-out hover:border-slate-300 ${
+                isCurrent
+                  ? "bg-indigo-50/70 border-indigo-300 ring-2 ring-indigo-400/20"
+                  : isPeak
+                  ? "bg-rose-50/60 border-rose-200/90"
+                  : isSafe
+                  ? "bg-emerald-50/60 border-emerald-200/90"
+                  : "bg-slate-50/60 border-slate-200/70"
               }`}
             >
-              <span className="text-[10px] font-bold text-slate-500 mb-1">{timeLabel}</span>
+              <div className="flex items-center gap-1 mb-1.5">
+                <span className="text-[11px] font-semibold text-slate-700 tabular-nums">
+                  {timeLabel}
+                </span>
+                {isCurrent && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-pulse" title="Current Hour" />
+                )}
+              </div>
 
-              {isMiddayClean ? (
-                <Sun className="w-4 h-4 text-amber-500 mb-1" />
-              ) : isMorningInversion ? (
-                <CloudFog className="w-4 h-4 text-rose-500 mb-1" />
-              ) : (
-                <Moon className="w-4 h-4 text-slate-400 mb-1" />
-              )}
-
+              {/* Dynamic AQI badge with Indian NAQI color */}
               <span
-                className="text-xs font-extrabold px-1.5 py-0.5 rounded text-white mb-1"
+                className="text-xs font-bold px-2 py-0.5 rounded text-white mb-1.5 tabular-nums shadow-2xs"
                 style={{ backgroundColor: aqiLevel.color }}
               >
                 {item.aqi}
               </span>
 
-              <span className="text-[10px] font-semibold text-slate-600">
-                {Math.round(item.pm25)} <span className="text-[9px] text-slate-400">µg</span>
+              {/* PM2.5 Micrograms */}
+              <span className="text-[11px] font-medium text-slate-600 tabular-nums">
+                {Math.round(item.pm25)} <span className="text-[9px] text-slate-400 font-normal">µg/m³</span>
               </span>
 
-              {isMorningInversion && (
-                <span className="text-[8px] font-bold uppercase text-rose-700 mt-1">Peak Smog</span>
-              )}
-              {isMiddayClean && (
-                <span className="text-[8px] font-bold uppercase text-emerald-700 mt-1">Safe Air</span>
-              )}
+              {/* Dynamic Badges computed strictly from data */}
+              <div className="mt-1.5 min-h-[16px]">
+                {isCurrent ? (
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/80 px-1.5 py-0.5 rounded">
+                    Now
+                  </span>
+                ) : isPeak ? (
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-rose-700 bg-rose-100/80 px-1.5 py-0.5 rounded">
+                    Peak
+                  </span>
+                ) : isSafe ? (
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">
+                    Cleanest
+                  </span>
+                ) : null}
+              </div>
             </div>
           );
         })}

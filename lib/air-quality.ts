@@ -72,6 +72,65 @@ export async function fetchAirQuality(cityName: string): Promise<AirQualityData>
 }
 
 /**
+ * Dynamically analyzes today's 24-hour hourly forecast to determine the REAL
+ * peak smog hour and safest breathing hour directly from data (eliminating hardcoded assumptions).
+ */
+export function analyzeSmogTrajectory(hourlyForecast: HourlyForecast[]) {
+  if (!hourlyForecast || hourlyForecast.length === 0) {
+    return {
+      peakWindow: "06:00 AM - 09:30 AM",
+      safeWindow: "01:00 PM - 03:30 PM",
+      peakPm25: 0,
+      safePm25: 0,
+      peakHour: 8,
+      safeHour: 14,
+    };
+  }
+
+  let peakIdx = 0;
+  let safeIdx = 0;
+  let maxPm25 = -Infinity;
+  let minPm25 = Infinity;
+
+  hourlyForecast.forEach((item, idx) => {
+    if (item.pm25 > maxPm25) {
+      maxPm25 = item.pm25;
+      peakIdx = idx;
+    }
+    if (item.pm25 < minPm25) {
+      minPm25 = item.pm25;
+      safeIdx = idx;
+    }
+  });
+
+  const formatHourWindow = (itemTime: string) => {
+    const d = new Date(itemTime);
+    const startHour = d.getHours();
+    const endHour = (startHour + 2) % 24;
+
+    const fmt = (h: number) => {
+      const ampm = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return `${h12.toString().padStart(2, "0")}:00 ${ampm}`;
+    };
+
+    return `${fmt(startHour)} - ${fmt(endHour)}`;
+  };
+
+  const peakDate = new Date(hourlyForecast[peakIdx].time);
+  const safeDate = new Date(hourlyForecast[safeIdx].time);
+
+  return {
+    peakWindow: formatHourWindow(hourlyForecast[peakIdx].time),
+    safeWindow: formatHourWindow(hourlyForecast[safeIdx].time),
+    peakPm25: Math.round(maxPm25),
+    safePm25: Math.round(minPm25),
+    peakHour: peakDate.getHours(),
+    safeHour: safeDate.getHours(),
+  };
+}
+
+/**
  * Converts PM2.5 and PM10 concentrations to Indian NAQI scale.
  * Uses official CPCB breakpoint concentrations for sub-index calculation.
  * Returns the maximum sub-index (worst pollutant determines overall AQI).

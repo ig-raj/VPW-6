@@ -11,6 +11,14 @@ export const userProfileSchema = z.object({
   language: z.enum(["en", "hi", "mr"]).default("en"),
 });
 
+/** Hourly forecast item schema */
+export const hourlyForecastSchema = z.object({
+  time: z.string(),
+  pm25: z.number(),
+  pm10: z.number(),
+  aqi: z.number(),
+});
+
 /** Validates the complete generation request payload */
 export const generateRequestSchema = z.object({
   profile: userProfileSchema,
@@ -25,6 +33,7 @@ export const generateRequestSchema = z.object({
     timestamp: z.string(),
     source: z.string(),
     city: z.string(),
+    hourlyForecast: z.array(hourlyForecastSchema).optional(),
   }),
 });
 
