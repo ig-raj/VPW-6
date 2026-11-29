@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { streamObject } from "ai";
+import { generateObject } from "ai";
 import { google } from "@ai-sdk/google";
 import { generateRequestSchema, recommendationSchema } from "@/lib/schema";
 import { buildSystemPrompt } from "@/lib/prompts";
@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 /**
  * POST /api/generate
  * Generates personalized, grounded, 3-pillar air quality recommendations.
- * Uses Gemini AI with streaming when API key is present,
- * or the grounded deterministic engine as a resilient fallback.
+ * Uses Gemini AI (gemini-3.5-flash-lite) with strict Zod structured outputs,
+ * or the grounded deterministic engine as an instant resilient fallback.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -57,20 +57,25 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // 4. Build prompt and stream with Gemini
+    // 4. Build grounded prompt and generate structured output with Gemini 3.5 Flash Lite
     const systemPrompt = buildSystemPrompt(profile, airQuality);
 
     try {
-      const result = await streamObject({
-        model: google("gemini-1.5-flash"),
+      const result = await generateObject({
+        model: google("gemini-3.5-flash-lite"),
         schema: recommendationSchema,
         prompt: systemPrompt,
         temperature: 0.2,
       });
 
-      return result.toTextStreamResponse();
+      return NextResponse.json(result.object, {
+        headers: {
+          "X-VayuMitra-Engine": "gemini-3.5-flash-lite",
+          "Cache-Control": "no-store",
+        },
+      });
     } catch (modelError) {
-      console.warn("Primary Gemini streaming failed, switching to grounded fallback:", modelError);
+      console.warn("Primary Gemini generation failed, switching to grounded fallback:", modelError);
       const fallbackResult = generateGroundedRecommendation(parseResult.data);
       return NextResponse.json(fallbackResult, {
         headers: {
