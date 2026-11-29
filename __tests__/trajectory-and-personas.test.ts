@@ -11,6 +11,7 @@ test("analyzeSmogTrajectory identifies real peak and cleanest hours from hourly 
     return {
       time: `2026-11-29T${i.toString().padStart(2, "0")}:00`,
       pm25,
+      pm10: pm25 * 1.5,
       aqi: pm25 > 150 ? 350 : 90,
     };
   });
