@@ -3,12 +3,17 @@
 import React from "react";
 import { ShieldCheck, AlertOctagon, Car, GitMerge } from "lucide-react";
 import type { Recommendation } from "@/lib/schema";
+import { getTranslations } from "@/lib/translations";
+import type { LanguageCode } from "@/lib/types";
 
 interface RoutinePlannerProps {
   data: Recommendation["dailyRoutines"];
+  language?: LanguageCode;
 }
 
-export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ data }) => {
+export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ data, language = "en" }) => {
+  const t = getTranslations(language);
+
   return (
     <article
       aria-label="Pillar 1: Low-Emission Daily Routines and Smog Scheduling"
@@ -22,7 +27,7 @@ export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ data }) => {
           </div>
           <div>
             <h3 className="text-base font-semibold tracking-tight text-slate-900">
-              Pillar 1: Low-Emission Daily Routines
+              {t.results.pillar1Title}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Dynamic smog windows, commute risk mitigation, and trip consolidation.
@@ -40,7 +45,7 @@ export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ data }) => {
         <div className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/70">
           <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Safest Outdoor Windows</span>
+            <span>{t.results.safeWindows}</span>
           </div>
           <div className="space-y-3">
             {data.safeWindows.map((win, idx) => (
@@ -62,7 +67,7 @@ export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ data }) => {
         <div className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/70">
           <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider">
             <AlertOctagon className="w-4 h-4 text-rose-600" />
-            <span>Peak Smog Inversion Windows</span>
+            <span>{t.results.dangerWindows}</span>
           </div>
           <div className="space-y-3">
             {data.dangerWindows.map((win, idx) => (
@@ -87,7 +92,7 @@ export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ data }) => {
       <div className="p-5 rounded-xl bg-slate-50/60 border border-slate-200/70 mb-6">
         <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider">
           <Car className="w-4 h-4 text-slate-600" />
-          <span>Commute Route &amp; Mask Protocol</span>
+          <span>{t.results.commuteAdvice}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-white p-4 rounded-lg border border-slate-200/80">
@@ -110,7 +115,7 @@ export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ data }) => {
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 text-slate-900 font-semibold text-xs uppercase tracking-wider">
             <GitMerge className="w-4 h-4 text-emerald-600" />
-            <span>Trip Chaining &amp; Errand Optimization</span>
+            <span>{t.results.tripChaining}</span>
           </div>
           <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
             Tailpipe Reduction

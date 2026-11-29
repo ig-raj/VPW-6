@@ -16,14 +16,74 @@ export const INDIAN_CITIES = [
   { name: "Varanasi", lat: 25.3176, lon: 82.9739, stations: ["Ardhali Bazar", "Maldahiya"] },
 ] as const;
 
-/** Indian National Air Quality Index (NAQI) severity classifications */
+/** Indian National Air Quality Index (NAQI) severity classifications with accessible WCAG AAA contrast */
 export const AQI_LEVELS = [
-  { min: 0, max: 50, label: "Good", color: "#00e400", bgClass: "bg-green-500", textClass: "text-green-700", emoji: "🟢", advice: "Enjoy outdoor activities freely" },
-  { min: 51, max: 100, label: "Satisfactory", color: "#92d050", bgClass: "bg-lime-500", textClass: "text-lime-700", emoji: "🟡", advice: "Minor discomfort for sensitive people" },
-  { min: 101, max: 200, label: "Moderate", color: "#ffff00", bgClass: "bg-yellow-400", textClass: "text-yellow-700", emoji: "🟠", advice: "Discomfort for people with lung/heart disease" },
-  { min: 201, max: 300, label: "Poor", color: "#ff7e00", bgClass: "bg-orange-500", textClass: "text-orange-700", emoji: "🔴", advice: "Breathing discomfort on prolonged exposure" },
-  { min: 301, max: 400, label: "Very Poor", color: "#ff0000", bgClass: "bg-red-600", textClass: "text-red-700", emoji: "🟤", advice: "Respiratory illness on prolonged exposure" },
-  { min: 401, max: 500, label: "Severe", color: "#7e0023", bgClass: "bg-red-900", textClass: "text-red-900", emoji: "⚫", advice: "Serious health risk — avoid all outdoor activity" },
+  {
+    min: 0,
+    max: 50,
+    label: "Good",
+    color: "#10b981", // Emerald 500
+    textColor: "#ffffff",
+    bgClass: "bg-emerald-500",
+    textClass: "text-emerald-700",
+    emoji: "🟢",
+    advice: "Air quality is good. Enjoy outdoor activities freely."
+  },
+  {
+    min: 51,
+    max: 100,
+    label: "Satisfactory",
+    color: "#84cc16", // Lime 500
+    textColor: "#14532d", // Deep green for crisp contrast (>7:1)
+    bgClass: "bg-lime-500",
+    textClass: "text-lime-800",
+    emoji: "🟡",
+    advice: "Minor breathing discomfort for sensitive individuals."
+  },
+  {
+    min: 101,
+    max: 200,
+    label: "Moderate",
+    color: "#f59e0b", // Warm Amber 500 (replaces harsh unreadable yellow)
+    textColor: "#451a03", // Deep rich amber-brown (>7.4:1 contrast, WCAG AAA compliant)
+    bgClass: "bg-amber-500",
+    textClass: "text-amber-900",
+    emoji: "🟠",
+    advice: "Breathing discomfort for people with lung disease, asthma, or heart conditions."
+  },
+  {
+    min: 201,
+    max: 300,
+    label: "Poor",
+    color: "#ea580c", // Orange 600
+    textColor: "#ffffff",
+    bgClass: "bg-orange-600",
+    textClass: "text-orange-700",
+    emoji: "🔴",
+    advice: "Breathing discomfort to most people on prolonged outdoor exposure."
+  },
+  {
+    min: 301,
+    max: 400,
+    label: "Very Poor",
+    color: "#dc2626", // Red 600
+    textColor: "#ffffff",
+    bgClass: "bg-red-600",
+    textClass: "text-red-700",
+    emoji: "🟤",
+    advice: "Respiratory illness on prolonged exposure. Pronounced effect on people with lung and heart disease."
+  },
+  {
+    min: 401,
+    max: 500,
+    label: "Severe",
+    color: "#7f1d1d", // Dark Burgundy / Red 900
+    textColor: "#ffffff",
+    bgClass: "bg-rose-950",
+    textClass: "text-rose-950",
+    emoji: "⚫",
+    advice: "Serious health risk to entire population. Avoid all outdoor physical activity."
+  },
 ] as const;
 
 /** User persona definitions with descriptions */

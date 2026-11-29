@@ -3,14 +3,18 @@
 import React from "react";
 import { ShieldCheck, Clock, MapPin } from "lucide-react";
 import { getAqiLevel } from "@/lib/constants";
-import type { AirQualityData } from "@/lib/types";
+import { getTranslations } from "@/lib/translations";
+import type { AirQualityData, LanguageCode } from "@/lib/types";
 
 interface LiveTelemetryBarProps {
   data: AirQualityData | null;
   isLoading: boolean;
+  language?: LanguageCode;
 }
 
-export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoading }) => {
+export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoading, language = "en" }) => {
+  const t = getTranslations(language);
+
   if (isLoading || !data) {
     return (
       <section
@@ -29,16 +33,21 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
   }
 
   const aqiLevel = getAqiLevel(data.aqi);
+  const localizedLabel = t.telemetry.aqiLabels[aqiLevel.label] || aqiLevel.label;
+  const localizedAdvice = t.telemetry.aqiAdvice[aqiLevel.label] || aqiLevel.advice;
 
-  const formattedTime = new Date(data.timestamp).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
+  const formattedTime = new Date(data.timestamp).toLocaleString(
+    language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN",
+    {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }
+  );
 
   return (
     <section
@@ -52,19 +61,19 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
           </span>
-          <span className="font-semibold text-slate-800">Verified Environmental Telemetry</span>
+          <span className="font-semibold text-slate-800">{t.telemetry.verifiedTelemetry}</span>
           <span className="text-slate-300">•</span>
-          <span className="text-slate-500">Live Station Feed</span>
+          <span className="text-slate-500">{t.telemetry.liveStationFeed}</span>
         </div>
 
         <div className="flex items-center gap-4 text-slate-600 flex-wrap">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <span>Source: <strong className="text-slate-900 font-medium">{data.source}</strong></span>
+            <span>{t.telemetry.source}: <strong className="text-slate-900 font-medium">{data.source}</strong></span>
           </div>
           <div className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-            <span>Updated: <strong className="text-slate-900 font-medium tabular-nums">{formattedTime} IST</strong></span>
+            <span>{t.telemetry.updated}: <strong className="text-slate-900 font-medium tabular-nums">{formattedTime} IST</strong></span>
           </div>
         </div>
       </div>
@@ -74,14 +83,14 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
         {/* Primary AQI Card (5 cols) */}
         <div className="lg:col-span-5 flex items-center gap-5 p-4 rounded-xl border border-slate-200/70 bg-slate-50/50">
           <div
-            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl flex flex-col items-center justify-center text-white shrink-0 shadow-sm"
-            style={{ backgroundColor: aqiLevel.color }}
+            className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-sm"
+            style={{ backgroundColor: aqiLevel.color, color: aqiLevel.textColor }}
           >
             <span className="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums">
               {data.aqi}
             </span>
-            <span className="text-[10px] sm:text-xs uppercase tracking-wider font-semibold opacity-90">
-              NAQI AQI
+            <span className="text-[10px] sm:text-xs uppercase tracking-wider font-bold opacity-90">
+              {t.telemetry.naqiAqi}
             </span>
           </div>
 
@@ -92,12 +101,12 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
             </div>
             <div className="flex items-center gap-2 mb-1">
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">
-                {aqiLevel.label}
+                {localizedLabel}
               </h2>
               <span className="text-lg">{aqiLevel.emoji}</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed max-w-prose">
-              {aqiLevel.advice}
+              {localizedAdvice}
             </p>
           </div>
         </div>
@@ -112,7 +121,7 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
             </div>
             <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.pm25)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              CPCB Standard: ≤60
+              {t.telemetry.cpcbStandard}: ≤60
             </div>
           </div>
 
@@ -124,7 +133,7 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
             </div>
             <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.pm10)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              CPCB Standard: ≤100
+              {t.telemetry.cpcbStandard}: ≤100
             </div>
           </div>
 
@@ -136,7 +145,7 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
             </div>
             <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.no2)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              Vehicle Exhaust
+              {t.telemetry.vehicleExhaust}
             </div>
           </div>
 
@@ -148,7 +157,7 @@ export const LiveTelemetryBar: React.FC<LiveTelemetryBarProps> = ({ data, isLoad
             </div>
             <div className="text-2xl font-bold text-slate-900 tabular-nums">{Math.round(data.o3)}</div>
             <div className="text-[11px] text-slate-500 mt-0.5">
-              Photochemical
+              {t.telemetry.photochemical}
             </div>
           </div>
         </div>

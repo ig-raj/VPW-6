@@ -3,13 +3,15 @@
 import React, { useState } from "react";
 import { Wind, Car, HeartPulse, Plus, X, ArrowRight } from "lucide-react";
 import { PERSONAS, COMMUTE_MODES } from "@/lib/constants";
-import type { PersonaId, UserProfile } from "@/lib/types";
+import { getTranslations } from "@/lib/translations";
+import type { PersonaId, UserProfile, LanguageCode } from "@/lib/types";
 
 interface PersonaSelectorProps {
   profile: UserProfile;
   onChange: (updated: Partial<UserProfile>) => void;
   onGenerate: () => void;
   isGenerating: boolean;
+  language?: LanguageCode;
 }
 
 export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
@@ -17,8 +19,10 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
   onChange,
   onGenerate,
   isGenerating,
+  language = "en",
 }) => {
   const [newErrand, setNewErrand] = useState("");
+  const t = getTranslations(language);
 
   const handleAddErrand = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,14 +47,14 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 border-b border-slate-100 pb-4">
         <div>
           <h2 className="text-base font-semibold tracking-tight text-slate-900">
-            Step 1: Your Lifestyle &amp; Household Profile
+            {t.profile.stepTitle}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Tailors daily outdoor windows, purifier fan curves, and trip chaining to your situation.
+            {t.profile.stepSubtitle}
           </p>
         </div>
         <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 self-start sm:self-auto">
-          Context-Aware Personalization
+          {t.profile.badge}
         </span>
       </div>
 
@@ -58,11 +62,15 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {PERSONAS.map((persona) => {
           const isSelected = profile.persona === persona.id;
+          const personaTrans = t.profile.personas[persona.id];
+          const label = personaTrans?.label || persona.label;
+          const description = personaTrans?.description || persona.description;
+
           return (
             <button
               key={persona.id}
               type="button"
-              aria-label={`Select persona: ${persona.label}`}
+              aria-label={`Select persona: ${label}`}
               onClick={() => onChange({ persona: persona.id })}
               className={`min-h-[104px] p-4 rounded-xl text-left transition-all duration-150 ease-out border cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                 isSelected
@@ -77,10 +85,10 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
                 )}
               </div>
               <h3 className="text-xs font-bold text-slate-900 mb-0.5">
-                {persona.label}
+                {label}
               </h3>
               <p className="text-[11px] text-slate-500 leading-snug line-clamp-2">
-                {persona.description}
+                {description}
               </p>
             </button>
           );
@@ -93,7 +101,7 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
         <div className="flex flex-col justify-between">
           <label className="text-xs font-medium text-slate-700 mb-2 flex items-center gap-1.5">
             <Wind className="w-3.5 h-3.5 text-slate-500" />
-            <span>Air Purifier at Home</span>
+            <span>{t.profile.purifierLabel}</span>
           </label>
           <div className="grid grid-cols-2 gap-2">
             <button
@@ -106,7 +114,7 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
                   : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
               }`}
             >
-              Yes, Active
+              {t.profile.purifierYes}
             </button>
             <button
               type="button"
@@ -118,7 +126,7 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
                   : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
               }`}
             >
-              No (DIY Hacks)
+              {t.profile.purifierNo}
             </button>
           </div>
         </div>
@@ -127,19 +135,19 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
         <div className="flex flex-col justify-between">
           <label htmlFor="commute-select" className="text-xs font-medium text-slate-700 mb-2 flex items-center gap-1.5">
             <Car className="w-3.5 h-3.5 text-slate-500" />
-            <span>Daily Commute Mode</span>
+            <span>{t.profile.commuteLabel}</span>
           </label>
           <div className="relative">
             <select
               id="commute-select"
-              aria-label="Select Commute Mode"
+              aria-label={t.profile.commuteLabel}
               value={profile.commuteMode}
               onChange={(e) => onChange({ commuteMode: e.target.value })}
               className="w-full min-h-[44px] appearance-none bg-white border border-slate-200 text-slate-800 text-xs font-medium rounded-lg px-3.5 pr-8 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 cursor-pointer"
             >
               {COMMUTE_MODES.map((mode) => (
                 <option key={mode.id} value={mode.id}>
-                  {mode.label}
+                  {t.profile.commuteModes[mode.id] || mode.label}
                 </option>
               ))}
             </select>
@@ -155,20 +163,24 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
         <div>
           <label className="text-xs font-medium text-slate-700 mb-2 flex items-center gap-1.5">
             <HeartPulse className="w-3.5 h-3.5 text-slate-500" />
-            <span>Health Preconditions</span>
+            <span>{t.profile.healthLabel}</span>
           </label>
           <div className="flex flex-wrap gap-2">
-            {["Asthma", "Heart Condition", "Infant / Toddler"].map((cond) => {
-              const isAdded = profile.healthConditions.includes(cond);
+            {[
+              { id: "Asthma", label: t.profile.healthOptions["Asthma"] || "Asthma" },
+              { id: "Heart condition", label: t.profile.healthOptions["Heart condition"] || "Heart Condition" },
+              { id: "Dust allergy", label: t.profile.healthOptions["Dust allergy"] || "Dust Allergy" },
+            ].map(({ id, label }) => {
+              const isAdded = profile.healthConditions.includes(id);
               return (
                 <button
-                  key={cond}
+                  key={id}
                   type="button"
-                  aria-label={`Toggle health condition: ${cond}`}
+                  aria-label={`Toggle health condition: ${label}`}
                   onClick={() => {
                     const updated = isAdded
-                      ? profile.healthConditions.filter((c) => c !== cond)
-                      : [...profile.healthConditions, cond];
+                      ? profile.healthConditions.filter((c) => c !== id)
+                      : [...profile.healthConditions, id];
                     onChange({ healthConditions: updated });
                   }}
                   className={`min-h-[44px] text-xs px-3 py-2 rounded-lg font-medium border transition-all duration-150 ease-out cursor-pointer active:scale-[0.98] ${
@@ -178,7 +190,7 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
                   }`}
                 >
                   {isAdded ? "✓ " : "+ "}
-                  {cond}
+                  {label}
                 </button>
               );
             })}
@@ -189,14 +201,14 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
       {/* Planned Errands & Trip Chaining */}
       <div className="mb-6">
         <label className="text-xs font-medium text-slate-700 mb-1.5 block">
-          Today&apos;s Planned Trips &amp; Errands (For AI Trip-Chaining Optimization)
+          {t.profile.errandsLabel}
         </label>
         <div className="flex items-center gap-2 mb-2">
           <input
             type="text"
             value={newErrand}
             onChange={(e) => setNewErrand(e.target.value)}
-            placeholder="e.g. School drop at 8 AM, Evening grocery pickup, Pharmacy run..."
+            placeholder={t.profile.errandPlaceholder}
             className="flex-1 min-h-[44px] bg-slate-50 border border-slate-200 text-slate-800 text-xs rounded-lg px-3.5 focus:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
@@ -212,7 +224,7 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
             className="min-h-[44px] px-4 bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium rounded-lg flex items-center gap-1.5 transition-all duration-150 ease-out cursor-pointer active:scale-[0.98]"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>Add Trip</span>
+            <span>{t.profile.addBtn}</span>
           </button>
         </div>
 
@@ -249,8 +261,8 @@ export const PersonaSelector: React.FC<PersonaSelectorProps> = ({
         <Wind className={`w-4 h-4 text-emerald-400 ${isGenerating ? "animate-spin" : ""}`} />
         <span>
           {isGenerating
-            ? "Analyzing Live Telemetry & Generating Navigation Plan..."
-            : "Generate My Smog Navigation Plan"}
+            ? t.profile.generatingBtn
+            : t.profile.generateBtn}
         </span>
         {!isGenerating && <ArrowRight className="w-4 h-4 opacity-70" />}
       </button>

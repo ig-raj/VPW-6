@@ -11,6 +11,7 @@ import { IndoorOptimizer } from "@/components/IndoorOptimizer";
 import { ImpactJustification } from "@/components/ImpactJustification";
 import { ActionChecklist } from "@/components/ActionChecklist";
 import { DEMO_SCENARIOS } from "@/lib/constants";
+import { getTranslations } from "@/lib/translations";
 import type { AirQualityData, UserProfile, LanguageCode } from "@/lib/types";
 import type { Recommendation } from "@/lib/schema";
 import { ArrowUpCircle, CheckCircle } from "lucide-react";
@@ -91,6 +92,8 @@ export default function Home() {
     await loadAirQuality(scenario.city);
   };
 
+  const t = getTranslations(profile.language);
+
   return (
     <main className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-16">
       <Header
@@ -101,21 +104,40 @@ export default function Home() {
           loadAirQuality(city);
         }}
         selectedLanguage={profile.language}
-        onLanguageChange={(lang: LanguageCode) => setProfile((p) => ({ ...p, language: lang }))}
+        onLanguageChange={(lang: LanguageCode) => {
+          setProfile((prev) => {
+            const updated = { ...prev, language: lang };
+            if (recommendation && airQuality) {
+              generatePlan(updated, airQuality);
+            }
+            return updated;
+          });
+        }}
         onRefresh={() => loadAirQuality(profile.city)}
         isLoading={isLoadingAQI}
       />
 
-      <QuickDemoBar onSelectScenario={handleSelectScenario} activeScenarioId={activeScenarioId} />
+      <QuickDemoBar
+        onSelectScenario={handleSelectScenario}
+        activeScenarioId={activeScenarioId}
+        language={profile.language}
+      />
 
       {/* Primary Workspace Container (Enforcing 8pt rhythm & max-w-5xl for scannability) */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-8 flex-1 w-full">
         {/* Section 1: Real-Time Environmental Situation */}
         <section aria-label="Current Air Quality Situation" className="space-y-4">
-          <LiveTelemetryBar data={airQuality} isLoading={isLoadingAQI} />
+          <LiveTelemetryBar
+            data={airQuality}
+            isLoading={isLoadingAQI}
+            language={profile.language}
+          />
 
           {airQuality?.hourlyForecast && (
-            <HourlyForecastBar forecast={airQuality.hourlyForecast} />
+            <HourlyForecastBar
+              forecast={airQuality.hourlyForecast}
+              language={profile.language}
+            />
           )}
         </section>
 
@@ -128,40 +150,55 @@ export default function Home() {
           }}
           onGenerate={() => generatePlan(profile, airQuality)}
           isGenerating={isGenerating}
+          language={profile.language}
         />
 
         {/* Section 3: Generated 3-Pillar Plan */}
         {recommendation ? (
           <section aria-label="Generated Smog Navigation Plan" className="space-y-8 animate-fade-in pt-4">
-            <div className="flex items-center justify-between p-4 rounded-xl bg-slate-900 text-white">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle className="w-5 h-5 text-emerald-400" />
-                <span className="text-sm font-semibold tracking-tight">
-                  Personalized 3-Pillar Smog Navigation Plan for {profile.city}
+            <div className="p-5 rounded-2xl bg-slate-900 text-white shadow-sm">
+              <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+                <div className="flex items-center gap-2.5">
+                  <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <span className="text-sm font-semibold tracking-tight">
+                    {t.results.briefTitle}: {profile.city}
+                  </span>
+                </div>
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">
+                  {t.results.overallRisk}: {recommendation.overallRiskLevel.toUpperCase()}
                 </span>
               </div>
-              <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">
-                Grounded Telemetry
-              </span>
+              <p className="text-xs text-slate-300 leading-relaxed max-w-prose">
+                {recommendation.overallSummary}
+              </p>
             </div>
 
-            <RoutinePlanner data={recommendation.dailyRoutines} />
-            <IndoorOptimizer data={recommendation.indoorGuidance} />
-            <ImpactJustification data={recommendation.impactMetrics} />
+            <RoutinePlanner data={recommendation.dailyRoutines} language={profile.language} />
+            <IndoorOptimizer data={recommendation.indoorGuidance} language={profile.language} />
+            <ImpactJustification data={recommendation.impactMetrics} language={profile.language} />
             <ActionChecklist
               items={recommendation.actionChecklist}
               city={profile.city}
               aqi={airQuality?.aqi ?? 0}
+              language={profile.language}
             />
           </section>
         ) : !isGenerating ? (
           <div className="p-8 rounded-2xl border border-dashed border-slate-300/80 bg-white/60 text-center">
             <ArrowUpCircle className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-70" />
             <h4 className="text-sm font-semibold text-slate-800 mb-1">
-              Ready to generate your personalized navigation plan?
+              {profile.language === "hi"
+                ? "क्या आप अपनी व्यक्तिगत धुंध नेविगेशन योजना तैयार करने के लिए तैयार हैं?"
+                : profile.language === "mr"
+                ? "तुम्ही तुमची वैयक्तिक धूर नेव्हिगेशन योजना तयार करण्यास तयार आहात का?"
+                : "Ready to generate your personalized navigation plan?"}
             </h4>
             <p className="text-xs text-slate-500 max-w-prose mx-auto">
-              Select or review your household profile above, then click <strong>&quot;Generate My Smog Navigation Plan&quot;</strong> to receive actionable daily routines, purifier guidance, and health justifications.
+              {profile.language === "hi"
+                ? "ऊपर दिए गए फॉर्म में अपनी प्रोफ़ाइल देखें और \"धुंध नेविगेशन योजना बनाएं\" पर क्लिक करें।"
+                : profile.language === "mr"
+                ? "वरील फॉर्ममध्ये तुमची प्रोफाइल तपासा आणि \"धूर नेव्हिगेशन योजना तयार करा\" वर क्लिक करा."
+                : "Select or review your household profile above, then click \"Generate My Smog Navigation Plan\" to receive actionable daily routines, purifier guidance, and health justifications."}
             </p>
           </div>
         ) : null}

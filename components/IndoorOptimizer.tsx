@@ -3,12 +3,17 @@
 import React from "react";
 import { Wind, Clock, Sparkles, Sprout, Check } from "lucide-react";
 import type { Recommendation } from "@/lib/schema";
+import { getTranslations } from "@/lib/translations";
+import type { LanguageCode } from "@/lib/types";
 
 interface IndoorOptimizerProps {
   data: Recommendation["indoorGuidance"];
+  language?: LanguageCode;
 }
 
-export const IndoorOptimizer: React.FC<IndoorOptimizerProps> = ({ data }) => {
+export const IndoorOptimizer: React.FC<IndoorOptimizerProps> = ({ data, language = "en" }) => {
+  const t = getTranslations(language);
+
   return (
     <article
       aria-label="Pillar 2: Indoor Air Quality Sanctuary and Purifier Optimization"
@@ -22,7 +27,7 @@ export const IndoorOptimizer: React.FC<IndoorOptimizerProps> = ({ data }) => {
           </div>
           <div>
             <h3 className="text-base font-semibold tracking-tight text-slate-900">
-              Pillar 2: Indoor Sanctuary &amp; Purifier Optimization
+              {t.results.pillar2Title}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Actionable CADR fan curves, ventilation windows, and low-cost bio-filtration.
@@ -39,7 +44,7 @@ export const IndoorOptimizer: React.FC<IndoorOptimizerProps> = ({ data }) => {
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 text-slate-900 font-semibold text-xs uppercase tracking-wider">
             <Wind className="w-4 h-4 text-emerald-600" />
-            <span>Air Purifier Fan Speed Protocol</span>
+            <span>{t.results.purifierSettings}</span>
           </div>
           <span className="text-[10px] font-semibold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
             CADR Tuned
@@ -69,7 +74,7 @@ export const IndoorOptimizer: React.FC<IndoorOptimizerProps> = ({ data }) => {
       <div className="mb-6 p-5 rounded-xl bg-slate-50/70 border border-slate-200/70">
         <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider">
           <Clock className="w-4 h-4 text-slate-600" />
-          <span>Indoor Ventilation &amp; Sealing Clock</span>
+          <span>{t.results.ventilation}</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-white p-4 rounded-lg border border-slate-200/80">
@@ -91,9 +96,9 @@ export const IndoorOptimizer: React.FC<IndoorOptimizerProps> = ({ data }) => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* DIY Low-Cost Hacks */}
         <div className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/70">
-          <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider">
+          <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider mb-3">
             <Sparkles className="w-4 h-4 text-amber-500" />
-            <span>Low-Cost Actionable Home Hacks</span>
+            <span>{t.results.lowCostHacks}</span>
           </div>
           <div className="space-y-3">
             {data.lowCostHacks.map((hack, idx) => (
@@ -113,9 +118,9 @@ export const IndoorOptimizer: React.FC<IndoorOptimizerProps> = ({ data }) => {
 
         {/* Botanical Plant Care */}
         <div className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/70">
-          <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider">
+          <div className="flex items-center gap-2 mb-3 text-slate-900 font-semibold text-xs uppercase tracking-wider mb-3">
             <Sprout className="w-4 h-4 text-emerald-600" />
-            <span>Indoor Air Filtering Plants</span>
+            <span>{t.results.airPlants}</span>
           </div>
           <div className="space-y-3">
             {data.plantRecommendations.map((plant, idx) => (

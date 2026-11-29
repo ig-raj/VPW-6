@@ -3,12 +3,17 @@
 import React from "react";
 import { HeartPulse, ShieldCheck, Leaf, Users, ArrowUpRight } from "lucide-react";
 import type { Recommendation } from "@/lib/schema";
+import { getTranslations } from "@/lib/translations";
+import type { LanguageCode } from "@/lib/types";
 
 interface ImpactJustificationProps {
   data: Recommendation["impactMetrics"];
+  language?: LanguageCode;
 }
 
-export const ImpactJustification: React.FC<ImpactJustificationProps> = ({ data }) => {
+export const ImpactJustification: React.FC<ImpactJustificationProps> = ({ data, language = "en" }) => {
+  const t = getTranslations(language);
+
   return (
     <article
       aria-label="Pillar 3: Action Justification and Quantified Health Impact"
@@ -22,7 +27,7 @@ export const ImpactJustification: React.FC<ImpactJustificationProps> = ({ data }
           </div>
           <div>
             <h3 className="text-base font-semibold tracking-tight text-slate-900">
-              Pillar 3: Action Justification &amp; Impact Rationale
+              {t.results.pillar3Title}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               Medical justifications explaining WHY each action is prescribed and personal impact metrics.
@@ -39,7 +44,7 @@ export const ImpactJustification: React.FC<ImpactJustificationProps> = ({ data }
         {/* Metric 1: PM2.5 Inhalation Avoided */}
         <div className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/80">
           <div className="flex items-center justify-between text-slate-700 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>PM2.5 Inhalation Averted</span>
+            <span>{t.results.pm25Avoided}</span>
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-bold text-slate-900 mb-1 tabular-nums">
@@ -53,21 +58,21 @@ export const ImpactJustification: React.FC<ImpactJustificationProps> = ({ data }
         {/* Metric 2: Carbon & Exhaust Saved */}
         <div className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/80">
           <div className="flex items-center justify-between text-slate-700 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>Community Emissions Saved</span>
+            <span>{t.results.co2Saved}</span>
             <Leaf className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-bold text-slate-900 mb-1 tabular-nums">
             {data.carbonSaved}
           </div>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Direct tailpipe $CO_2$ and diesel soot prevented via trip consolidation.
+            Direct tailpipe CO₂ and diesel soot prevented via trip consolidation.
           </p>
         </div>
 
         {/* Metric 3: Community Benefit */}
         <div className="p-5 rounded-xl bg-slate-50/70 border border-slate-200/80">
           <div className="flex items-center justify-between text-slate-700 text-xs font-semibold uppercase tracking-wider mb-2">
-            <span>Neighborhood Impact</span>
+            <span>{t.results.communityImpact}</span>
             <Users className="w-4 h-4 text-slate-600" />
           </div>
           <div className="text-xs font-medium text-slate-800 leading-relaxed mt-2">
@@ -80,7 +85,7 @@ export const ImpactJustification: React.FC<ImpactJustificationProps> = ({ data }
       <div>
         <h4 className="text-xs uppercase tracking-wider font-semibold text-slate-500 mb-3 flex items-center gap-1.5">
           <HeartPulse className="w-4 h-4 text-rose-500" />
-          <span>The Physiological Rationale Behind Today&apos;s Guidance</span>
+          <span>{t.results.medicalRationale}</span>
         </h4>
 
         <div className="space-y-3">

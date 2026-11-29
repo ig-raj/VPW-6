@@ -25,16 +25,40 @@ export function generateGroundedRecommendation(input: GenerateRequest): Recommen
   else if (airQuality.aqi <= 400) overallRiskLevel = "severe";
   else overallRiskLevel = "hazardous";
 
-  // Persona-tailored summary
+  // Persona-tailored summary with multi-lingual support
   let summary = "";
-  if (profile.persona === "family") {
-    summary = `Current AQI in ${airQuality.city} is ${airQuality.aqi} (${aqiLevel.label}) with PM2.5 at ${airQuality.pm25} µg/m³. Protect children's developing respiratory tracts by restricting outdoor play during the peak pollution window (${trajectory.peakWindow}) and utilizing the safest window (${trajectory.safeWindow}).`;
-  } else if (profile.persona === "senior") {
-    summary = `Air quality in ${airQuality.city} is currently ${airQuality.aqi} (${aqiLevel.label}), presenting high cardiovascular and respiratory risk. Senior citizens should remain indoors especially between ${trajectory.peakWindow}, and schedule brief essential needs around ${trajectory.safeWindow}.`;
-  } else if (profile.persona === "commuter") {
-    summary = `Urban commute in ${airQuality.city} is heavily impacted today (AQI: ${airQuality.aqi}). Smog peaks at ${trajectory.peakWindow} (${trajectory.peakPm25} µg/m³ PM2.5). Transition to closed AC transit and wear certified N95 respirators.`;
+  const lang = profile.language || "en";
+
+  if (lang === "hi") {
+    if (profile.persona === "family") {
+      summary = `${airQuality.city} में वर्तमान एक्यूआई ${airQuality.aqi} (${aqiLevel.label}) है और PM2.5 स्तर ${airQuality.pm25} µg/m³ है। बच्चों के फेफड़ों की सुरक्षा के लिए चरम धुंध समय (${trajectory.peakWindow}) में बाहरी खेल बंद रखें और सबसे स्वच्छ समय (${trajectory.safeWindow}) का उपयोग करें।`;
+    } else if (profile.persona === "senior") {
+      summary = `${airQuality.city} में वायु गुणवत्ता वर्तमान में ${airQuality.aqi} (${aqiLevel.label}) है, जो हृदय और श्वसन के लिए गंभीर जोखिम है। वरिष्ठ नागरिक विशेष रूप से ${trajectory.peakWindow} के दौरान घर के अंदर रहें और जरूरी कार्य ${trajectory.safeWindow} के दौरान करें।`;
+    } else if (profile.persona === "commuter") {
+      summary = `${airQuality.city} में आज का शहरी आवागमन अत्यधिक प्रभावित है (एक्यूआई: ${airQuality.aqi})। चरम प्रदूषण समय ${trajectory.peakWindow} है। बंद एसी मेट्रो/कार का उपयोग करें और प्रमाणित N95 मास्क पहनें।`;
+    } else {
+      summary = `${airQuality.city} में ${airQuality.aqi} का वर्तमान एक्यूआई भारी व्यायाम के दौरान फेफड़ों में जलन पैदा करता है। खेलकूद अभ्यास को ${trajectory.peakWindow} से हटाकर स्वच्छ समय (${trajectory.safeWindow}) में करें।`;
+    }
+  } else if (lang === "mr") {
+    if (profile.persona === "family") {
+      summary = `${airQuality.city} मध्ये सध्याचा एक्यूआय ${airQuality.aqi} (${aqiLevel.label}) असून PM2.5 पातळी ${airQuality.pm25} µg/m³ आहे. मुलांच्या आरोग्यासाठी कमाल धुराच्या वेळेत (${trajectory.peakWindow}) बाहेर खेळणे टाळा आणि सुरक्षित वेळेचा (${trajectory.safeWindow}) वापर करा.`;
+    } else if (profile.persona === "senior") {
+      summary = `${airQuality.city} मध्ये हवेची गुणवत्ता ${airQuality.aqi} (${aqiLevel.label}) असून ज्येष्ठ नागरिकांसाठी उच्च जोखीम आहे. कृपया ${trajectory.peakWindow} दरम्यान घरातच राहा आणि महत्त्वाची कामे ${trajectory.safeWindow} दरम्यान करा.`;
+    } else if (profile.persona === "commuter") {
+      summary = `${airQuality.city} मध्ये दैनंदिन प्रवासावर आज मोठा परिणाम झाला आहे (एक्यूआय: ${airQuality.aqi})। कमाल धूर ${trajectory.peakWindow} दरम्यान राहील. बंद वाहनांचा वापर करा आणि N95 मास्क वापरा.`;
+    } else {
+      summary = `${airQuality.city} मधील ${airQuality.aqi} एक्यूआय व्यायामादरम्यान त्रासदायक ठरू शकतो. बाह्य सराव ${trajectory.peakWindow} ऐवजी स्वच्छ वेळेत (${trajectory.safeWindow}) हलवा.`;
+    }
   } else {
-    summary = `Current AQI of ${airQuality.aqi} in ${airQuality.city} creates acute lung irritation during heavy exercise. Reschedule athletic drills away from peak smog (${trajectory.peakWindow}) and use the cleanest window (${trajectory.safeWindow}).`;
+    if (profile.persona === "family") {
+      summary = `Current AQI in ${airQuality.city} is ${airQuality.aqi} (${aqiLevel.label}) with PM2.5 at ${airQuality.pm25} µg/m³. Protect children's developing respiratory tracts by restricting outdoor play during the peak pollution window (${trajectory.peakWindow}) and utilizing the safest window (${trajectory.safeWindow}).`;
+    } else if (profile.persona === "senior") {
+      summary = `Air quality in ${airQuality.city} is currently ${airQuality.aqi} (${aqiLevel.label}), presenting high cardiovascular and respiratory risk. Senior citizens should remain indoors especially between ${trajectory.peakWindow}, and schedule brief essential needs around ${trajectory.safeWindow}.`;
+    } else if (profile.persona === "commuter") {
+      summary = `Urban commute in ${airQuality.city} is heavily impacted today (AQI: ${airQuality.aqi}). Smog peaks at ${trajectory.peakWindow} (${trajectory.peakPm25} µg/m³ PM2.5). Transition to closed AC transit and wear certified N95 respirators.`;
+    } else {
+      summary = `Current AQI of ${airQuality.aqi} in ${airQuality.city} creates acute lung irritation during heavy exercise. Reschedule athletic drills away from peak smog (${trajectory.peakWindow}) and use the cleanest window (${trajectory.safeWindow}).`;
+    }
   }
 
   // Safe and danger windows generated from REAL hourly sensor data

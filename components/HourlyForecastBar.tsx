@@ -2,16 +2,20 @@
 
 import React from "react";
 import { TrendingUp, Clock, AlertCircle } from "lucide-react";
-import type { HourlyForecast } from "@/lib/types";
+import type { HourlyForecast, LanguageCode } from "@/lib/types";
 import { getAqiLevel } from "@/lib/constants";
 import { analyzeSmogTrajectory } from "@/lib/air-quality";
+import { getTranslations } from "@/lib/translations";
 
 interface HourlyForecastBarProps {
   forecast: HourlyForecast[];
+  language?: LanguageCode;
 }
 
-export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }) => {
+export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast, language = "en" }) => {
   if (!forecast || forecast.length === 0) return null;
+
+  const t = getTranslations(language);
 
   // Analyze the real trajectory data to locate actual peak, safest, and current hours
   const trajectory = analyzeSmogTrajectory(forecast);
@@ -30,14 +34,14 @@ export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }
         <div>
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-semibold tracking-tight text-slate-900">
-              Today&apos;s 24-Hour Smog Trajectory
+              {t.trajectory.title}
             </h3>
             <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
               00:00 – 23:00 IST
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Real atmospheric dispersion model forecast (Open-Meteo CAMS). Identifies actual peak and safe breathing hours from live data.
+            {t.trajectory.subtitle}
           </p>
         </div>
 
@@ -45,11 +49,11 @@ export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }
         <div className="flex items-center gap-2 text-xs flex-wrap">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200/60 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-            Peak Smog: <strong className="tabular-nums font-semibold">{trajectory.peakWindow}</strong> (~{trajectory.peakPm25} µg)
+            {t.trajectory.peakSmog}: <strong className="tabular-nums font-semibold">{trajectory.peakWindow}</strong> (~{trajectory.peakPm25} µg)
           </span>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 font-medium">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Cleanest Air: <strong className="tabular-nums font-semibold">{trajectory.safeWindow}</strong> (~{trajectory.safePm25} µg)
+            {t.trajectory.cleanestAir}: <strong className="tabular-nums font-semibold">{trajectory.safeWindow}</strong> (~{trajectory.safePm25} µg)
           </span>
         </div>
       </div>
@@ -64,10 +68,13 @@ export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }
           const isSafe = Math.abs(hour - trajectory.safeHour) <= 1;
           const aqiLevel = getAqiLevel(item.aqi);
 
-          const timeLabel = itemDate.toLocaleTimeString("en-IN", {
-            hour: "numeric",
-            hour12: true,
-          });
+          const timeLabel = itemDate.toLocaleTimeString(
+            language === "hi" ? "hi-IN" : language === "mr" ? "mr-IN" : "en-IN",
+            {
+              hour: "numeric",
+              hour12: true,
+            }
+          );
 
           return (
             <div
@@ -91,10 +98,10 @@ export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }
                 )}
               </div>
 
-              {/* Dynamic AQI badge with Indian NAQI color */}
+              {/* Dynamic AQI badge with Indian NAQI color and accessible contrast */}
               <span
-                className="text-xs font-bold px-2 py-0.5 rounded text-white mb-1.5 tabular-nums shadow-2xs"
-                style={{ backgroundColor: aqiLevel.color }}
+                className="text-xs font-bold px-2 py-0.5 rounded mb-1.5 tabular-nums shadow-2xs"
+                style={{ backgroundColor: aqiLevel.color, color: aqiLevel.textColor }}
               >
                 {item.aqi}
               </span>
@@ -108,15 +115,15 @@ export const HourlyForecastBar: React.FC<HourlyForecastBarProps> = ({ forecast }
               <div className="mt-1.5 min-h-[16px]">
                 {isCurrent ? (
                   <span className="text-[9px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-100/80 px-1.5 py-0.5 rounded">
-                    Now
+                    {t.trajectory.now}
                   </span>
                 ) : isPeak ? (
                   <span className="text-[9px] font-bold uppercase tracking-wider text-rose-700 bg-rose-100/80 px-1.5 py-0.5 rounded">
-                    Peak
+                    {t.trajectory.peak}
                   </span>
                 ) : isSafe ? (
                   <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">
-                    Cleanest
+                    {t.trajectory.safe}
                   </span>
                 ) : null}
               </div>
