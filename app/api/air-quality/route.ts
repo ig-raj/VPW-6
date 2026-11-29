@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { fetchAirQuality } from "@/lib/air-quality";
 
 export const dynamic = "force-dynamic";
+
+const cityQuerySchema = z
+  .string()
+  .trim()
+  .min(1, "City parameter is required")
+  .max(50, "City parameter too long")
+  .regex(/^[a-zA-Z\s-]+$/, "City name contains invalid characters");
 
 /**
  * GET /api/air-quality?city=Delhi
@@ -10,17 +18,17 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const city = searchParams.get("city") || "Delhi";
+    const rawCity = searchParams.get("city") ?? "Delhi";
 
-    const normalizedCity = city.trim();
-    if (!normalizedCity || normalizedCity.length > 50) {
+    const parsed = cityQuerySchema.safeParse(rawCity);
+    if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid city parameter" },
         { status: 400 }
       );
     }
 
-    const data = await fetchAirQuality(normalizedCity);
+    const data = await fetchAirQuality(parsed.data);
 
     return NextResponse.json(data, {
       status: 200,
@@ -30,6 +38,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to fetch air quality data";
-    return NextResponse.json({ error: message }, { status: 500 });
+    const status = message.includes("not found") ? 400 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

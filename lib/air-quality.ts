@@ -2,6 +2,27 @@ import { INDIAN_CITIES } from "./constants";
 import type { AirQualityData, HourlyForecast } from "./types";
 
 const OPEN_METEO_AQ_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
+const FETCH_TIMEOUT_MS = 10_000;
+
+type BreakpointTuple = readonly [bpLow: number, bpHigh: number, aqiLow: number, aqiHigh: number];
+
+const CPCB_PM25_BREAKPOINTS: readonly BreakpointTuple[] = [
+  [0, 30, 0, 50],
+  [31, 60, 51, 100],
+  [61, 90, 101, 200],
+  [91, 120, 201, 300],
+  [121, 250, 301, 400],
+  [251, 500, 401, 500],
+];
+
+const CPCB_PM10_BREAKPOINTS: readonly BreakpointTuple[] = [
+  [0, 50, 0, 50],
+  [51, 100, 51, 100],
+  [101, 250, 101, 200],
+  [251, 350, 201, 300],
+  [351, 430, 301, 400],
+  [431, 600, 401, 500],
+];
 
 /**
  * Fetches real-time air quality data from Open-Meteo API for an Indian city.
@@ -26,7 +47,9 @@ export async function fetchAirQuality(cityName: string): Promise<AirQualityData>
     forecast_days: "1",
   });
 
-  const response = await fetch(`${OPEN_METEO_AQ_URL}?${params.toString()}`);
+  const response = await fetch(`${OPEN_METEO_AQ_URL}?${params.toString()}`, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
 
   if (!response.ok) {
     throw new Error(`Air quality API returned HTTP ${response.status}: ${response.statusText}`);
@@ -136,41 +159,34 @@ export function analyzeSmogTrajectory(hourlyForecast: HourlyForecast[]) {
  * Returns the maximum sub-index (worst pollutant determines overall AQI).
  */
 function convertToIndianAQI(pm25: number, pm10: number): number {
-  const pm25Aqi = calculateSubIndex(pm25, [
-    [0, 30, 0, 50],
-    [31, 60, 51, 100],
-    [61, 90, 101, 200],
-    [91, 120, 201, 300],
-    [121, 250, 301, 400],
-    [251, 500, 401, 500],
-  ]);
-
-  const pm10Aqi = calculateSubIndex(pm10, [
-    [0, 50, 0, 50],
-    [51, 100, 51, 100],
-    [101, 250, 101, 200],
-    [251, 350, 201, 300],
-    [351, 430, 301, 400],
-    [431, 600, 401, 500],
-  ]);
+  const pm25Aqi = calculateSubIndex(pm25, CPCB_PM25_BREAKPOINTS);
+  const pm10Aqi = calculateSubIndex(pm10, CPCB_PM10_BREAKPOINTS);
 
   return Math.max(pm25Aqi, pm10Aqi);
 }
 
 /**
  * Calculates AQI sub-index using CPCB linear interpolation breakpoints.
+ * Rounds non-negative concentrations to the nearest integer so fractional sensor readings
+ * never fall into inter-bracket gaps.
  * @param value — Pollutant concentration (µg/m³)
- * @param breakpoints — Array of [BPLow, BPHigh, AQILow, AQIHigh]
+ * @param breakpoints — Ordered array of [BPLow, BPHigh, AQILow, AQIHigh]
  */
-function calculateSubIndex(value: number, breakpoints: number[][]): number {
+function calculateSubIndex(
+  value: number,
+  breakpoints: readonly BreakpointTuple[] | number[][]
+): number {
+  if (!Number.isFinite(value) || value <= 0) return 0;
+
+  const rounded = Math.round(value);
   for (const [bpLow, bpHigh, aqiLow, aqiHigh] of breakpoints) {
-    if (value >= bpLow && value <= bpHigh) {
+    if (rounded >= bpLow && rounded <= bpHigh) {
       return Math.round(
-        ((aqiHigh - aqiLow) / (bpHigh - bpLow)) * (value - bpLow) + aqiLow
+        ((aqiHigh - aqiLow) / (bpHigh - bpLow)) * (rounded - bpLow) + aqiLow
       );
     }
   }
-  return value > 0 ? 500 : 0;
+  return 500;
 }
 
 export { convertToIndianAQI, calculateSubIndex };

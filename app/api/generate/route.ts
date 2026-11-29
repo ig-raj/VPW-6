@@ -8,6 +8,9 @@ import { generateGroundedRecommendation } from "@/lib/fallback-engine";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
+const MAX_PAYLOAD_BYTES = 50_000;
+const MODEL_TIMEOUT_MS = 25_000;
+
 /**
  * POST /api/generate
  * Generates personalized, grounded, 3-pillar air quality recommendations.
@@ -18,7 +21,7 @@ export async function POST(request: NextRequest) {
   try {
     // 1. Security: Payload length check (Prevent oversized inputs)
     const rawBody = await request.text();
-    if (rawBody.length > 50000) {
+    if (rawBody.length > MAX_PAYLOAD_BYTES) {
       return NextResponse.json(
         { error: "Payload exceeds 50,000 character limit" },
         { status: 413 }
@@ -66,6 +69,7 @@ export async function POST(request: NextRequest) {
         schema: recommendationSchema,
         prompt: systemPrompt,
         temperature: 0.2,
+        abortSignal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       });
 
       return NextResponse.json(result.object, {

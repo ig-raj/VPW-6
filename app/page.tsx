@@ -14,7 +14,9 @@ import { DEMO_SCENARIOS } from "@/lib/constants";
 import { getTranslations } from "@/lib/translations";
 import type { AirQualityData, UserProfile, LanguageCode } from "@/lib/types";
 import type { Recommendation } from "@/lib/schema";
-import { ArrowUpCircle, CheckCircle } from "lucide-react";
+import { AlertCircle, ArrowUpCircle, CheckCircle } from "lucide-react";
+
+const DEFAULT_CITY = "Delhi";
 
 export default function Home() {
   const [profile, setProfile] = useState<UserProfile>({
@@ -32,10 +34,12 @@ export default function Home() {
   const [isLoadingAQI, setIsLoadingAQI] = useState<boolean>(false);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [activeScenarioId, setActiveScenarioId] = useState<string>("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Fetch real-time environmental telemetry for selected city
   const loadAirQuality = useCallback(async (cityName: string) => {
     setIsLoadingAQI(true);
+    setErrorMessage(null);
     try {
       const res = await fetch(`/api/air-quality?city=${encodeURIComponent(cityName)}`);
       if (!res.ok) throw new Error("Failed to retrieve telemetry");
@@ -43,7 +47,8 @@ export default function Home() {
       setAirQuality(data);
       return data;
     } catch (err) {
-      console.error("Telemetry fetch error:", err);
+      const msg = err instanceof Error ? err.message : "Unable to load live air quality telemetry.";
+      setErrorMessage(msg);
       return null;
     } finally {
       setIsLoadingAQI(false);
@@ -54,6 +59,7 @@ export default function Home() {
   const generatePlan = useCallback(async (currentProfile = profile, currentAQI = airQuality) => {
     if (!currentAQI) return;
     setIsGenerating(true);
+    setErrorMessage(null);
     try {
       const res = await fetch("/api/generate", {
         method: "POST",
@@ -64,7 +70,8 @@ export default function Home() {
       const plan: Recommendation = await res.json();
       setRecommendation(plan);
     } catch (err) {
-      console.error("Plan generation error:", err);
+      const msg = err instanceof Error ? err.message : "Unable to generate smog navigation plan.";
+      setErrorMessage(msg);
     } finally {
       setIsGenerating(false);
     }
@@ -72,8 +79,8 @@ export default function Home() {
 
   // Initial load: ONLY load live sensor data, do NOT auto-generate AI plan
   useEffect(() => {
-    loadAirQuality(profile.city);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    loadAirQuality(DEFAULT_CITY);
+  }, [loadAirQuality]);
 
   // Handle Evaluator 1-Click Demo Scenarios (Pre-fills inputs without auto-submitting)
   const handleSelectScenario = async (scenario: (typeof DEMO_SCENARIOS)[number]) => {
@@ -125,6 +132,25 @@ export default function Home() {
 
       {/* Primary Workspace Container (Enforcing 8pt rhythm & max-w-5xl for scannability) */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-8 flex-1 w-full">
+        {errorMessage && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-4 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" aria-hidden="true" />
+              <span>{errorMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorMessage(null)}
+              className="px-2.5 py-1 rounded-lg font-medium text-rose-700 hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 transition-colors"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {/* Section 1: Real-Time Environmental Situation */}
         <section aria-label="Current Air Quality Situation" className="space-y-4">
           <LiveTelemetryBar

@@ -22,3 +22,8 @@ test("calculateSubIndex handles boundary values without throwing", () => {
   const subIndex = calculateSubIndex(30, [[0, 30, 0, 50], [31, 60, 51, 100]]);
   assert.equal(subIndex, 50);
 });
+
+test("calculateSubIndex handles fractional sensor readings between CPCB brackets", () => {
+  const subIndex = calculateSubIndex(30.6, [[0, 30, 0, 50], [31, 60, 51, 100]]);
+  assert.equal(subIndex, 51);
+});
