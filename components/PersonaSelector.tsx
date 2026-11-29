@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { Wind, Car, HeartPulse, Plus, X, ArrowRight } from "lucide-react";
 import { PERSONAS, COMMUTE_MODES } from "@/lib/constants";
 import { getTranslations } from "@/lib/translations";
-import type { PersonaId, UserProfile, LanguageCode } from "@/lib/types";
+import type { UserProfile, LanguageCode } from "@/lib/types";
 
 interface PersonaSelectorProps {
   profile: UserProfile;

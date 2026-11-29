@@ -95,7 +95,7 @@ export default function Home() {
   const t = getTranslations(profile.language);
 
   return (
-    <main className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-16">
+    <main id="main-content" className="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-16">
       <Header
         selectedCity={profile.city}
         onCityChange={(city) => {

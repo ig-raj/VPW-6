@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fetchAirQuality } from "@/lib/air-quality";
-import { INDIAN_CITIES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 

@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { TrendingUp, Clock, AlertCircle } from "lucide-react";
 import type { HourlyForecast, LanguageCode } from "@/lib/types";
 import { getAqiLevel } from "@/lib/constants";
 import { analyzeSmogTrajectory } from "@/lib/air-quality";
